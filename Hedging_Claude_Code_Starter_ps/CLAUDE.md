@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 本文件作用于 `essay/Hedging_Claude_Code_Starter_ps/` 及其子目录，不是整个 quant_assignment 工作区的全局规则。项目目标是按已批准 proposal 完成神经网络对冲实验及**全英文论文**。
 
-**B0 已获用户审核通过（2026-12-01）；B1–B7b 已交付待审。** 用户确认：论文全英文；X1 必须完成并保留现有安排；按本地 Mac 设计；此前“X1 选做”的表述作废。当前已产出的待审文件为 B0 三件套、`docs/evidence.csv`、`docs/gap_review.md`、`paper/references.bib` 和 `paper/1_introduction.md` 引言草稿；实验代码、造数、训练、外部取数尚未开始。用户批准并明确指定下一块后才进入该块；完成后停下，不能自行连续执行剩余计划。
+**B0 已获用户审核通过（2026-12-01）；B1–B8 已交付待审。** 用户确认：论文全英文；X1 必须完成并保留现有安排；按本地 Mac 设计；此前“X1 选做”的表述作废。当前已产出的待审文件为 B0 三件套、`docs/evidence.csv`、`docs/gap_review.md`、`paper/references.bib` 和 `paper/1_introduction.md` 引言草稿；实验代码、造数、训练、外部取数尚未开始。用户批准并明确指定下一块后才进入该块；完成后停下，不能自行连续执行剩余计划。
 
 当前没有实现好的 Python 包、测试套件、配置、实验数据或结果。计划中的文件和命令不能描述为已存在、已运行或已验证。
 
@@ -75,6 +75,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 X1 是必需阶段，但具体数据与预算未定。先交覆盖、字段、许可、费用估计和协议，再获准取数／执行。只有标的价格时称“真实标的行情上的假想期权”；VIX 不是合约 IV。真实期权验证要有授权报价、结算及同步可交易对冲工具，区分 BS–HV/BS–IV 的信息差异。日期重叠使用时间区块方法，不套用模拟独立路径抽样。X1 未完成时不得称整个项目完成；若被授权或覆盖阻塞，交用户决定，不能静默降级。
 
 ## 写论文的硬规则
+
+### 公式与表格的写法（重要，务必遵守）
+
+- **论文公式必须用原生 Word 公式**（`m:oMath`，可编辑、双击能改，像 Pages 那种），**不能在 Word 里出现 LaTeX 源码**（`\frac`、`\sqrt`、`\hat` 这些字符）。
+- 实现方式：.md 源文件用**标准 LaTeX** 写公式——行内 `\(...\)`、显示 `\[...\]`——再用 **pandoc 3.1.11**（二进制在 `~/bin/pandoc`）转 Word。**不要用旧的 `/opt/anaconda3/bin/pandoc`（2.2.3.2），它处理不了 `\hat`/`\sum`/`\min`/`\overset` 等命令。**
+- pandoc 命令必须加两个扩展，否则 `\(...\)` 和 `\[...\]` 不被识别：
+  `~/bin/pandoc -f markdown+tex_math_single_backslash+tex_math_double_backslash 草稿.md -o 输出.docx`
+- 公式编号用**文本 "(1)" "(2)"** 写在显示公式之后（pandoc 不支持 `\tag{}`）。
+- **表格文字要自然可读**：如 "epoch 1 (4 seeds), epoch 2 (1 seed)"，不要 "4× epoch 1" 这种缩写；架构写 "6 → 64 → 64 → 1"。表格标题 `**Table N.**` 在表格上方。
+- 生成 Word 的最终命令 / 草稿查看流程：先组装 `paper/draft_preview.md`（用 DROP 过滤 `**Word count`/`**Citation order`/`**Format checks`/`**Format notes` 等元数据行），再 pandoc 转 Word。
+
 
 - **最终论文全部英文**：题目、摘要、正文、图表标题／轴／图例／注释、关键词、单位与参考文献条目。用户审核用的协议、说明和聊天可中文。
 - 按 `docs/outline.md` 分节写，用户指定一节才写一节。B1 文献通过才写相应外部论断；方法依据实际已审核实现；结果依据已审核正式 CSV。不要用计划、手算或 smoke 结果冒充实证发现。
