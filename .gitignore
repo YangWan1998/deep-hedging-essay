@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.egg-info/
+
+# 排除文献 PDF 和个人笔记（版权/隐私），只推项目本体
+source_files/
+essay_output/
+Deep_Hedging_*.md
+Deep_Hedging_*.docx
+deep_hedging_脉络与20问.md

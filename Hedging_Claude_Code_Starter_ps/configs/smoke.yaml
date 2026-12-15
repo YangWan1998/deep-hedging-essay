@@ -1,0 +1,13 @@
+data:
+  n_past: 20
+  n_future: 30
+  S0: 100.0
+  K: 100.0
+  mu: 0.0
+  r: 0.0
+  fees_bps: [0, 1, 5, 10]
+  out_dir: data/simulated/smoke
+  splits:
+    train: {sigma: 0.20, n: 64, seed: 1}
+    val:   {sigma: 0.20, n: 32, seed: 2}
+    test:  {sigma: 0.30, n: 32, seed: 3}
