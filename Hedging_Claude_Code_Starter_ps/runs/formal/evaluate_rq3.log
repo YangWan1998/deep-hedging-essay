@@ -1,0 +1,15 @@
+HV_0 分组样本数: {'low': 3473, 'mid': 13828, 'high': 2699} (0s)
+A. rq3_bins.csv 完成 (0s)
+B. rq3_bd_de.csv 完成 (254s)
+C. rq3_ablation.csv 完成 (385s)
+Traceback (most recent call last):
+  File "/Users/yang/Desktop/quant_assignment/essay/Hedging_Claude_Code_Starter_ps/scripts/evaluate_rq3.py", line 237, in <module>
+    main()
+  File "/Users/yang/Desktop/quant_assignment/essay/Hedging_Claude_Code_Starter_ps/scripts/evaluate_rq3.py", line 231, in main
+    w.writerows(hist_rows)
+  File "/Users/yang/miniforge3/envs/hedging-arm64/lib/python3.11/csv.py", line 157, in writerows
+    return self.writer.writerows(map(self._dict_to_list, rowdicts))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yang/miniforge3/envs/hedging-arm64/lib/python3.11/csv.py", line 149, in _dict_to_list
+    raise ValueError("dict contains fields not in fieldnames: "
+ValueError: dict contains fields not in fieldnames: 'mean_abs_diff_orig_new'
