@@ -73,6 +73,7 @@ def rollout(prices, returns, fee_bps, model, feature_stats, K=100.0, S0=100.0, p
 
     use_return_window = isinstance(model, (policies.ReturnWindowMLP, policies.GRUResidual))
     is_ablation = getattr(model, "model_type", None) in ("B_noHV", "B_ablation")
+    is_bscale = getattr(model, "model_type", None) == "B_scale"
 
     prev_holding = torch.zeros(B) #	上一天的持仓	作为今天的神经网络输入
     holdings = [] #	从第 0 天开始的所有持仓	最后统一计算收益和手续费
@@ -80,11 +81,16 @@ def rollout(prices, returns, fee_bps, model, feature_stats, K=100.0, S0=100.0, p
     #rollout 的签名里确实只有 prices, returns, fee_bps, model, feature_stats, K, S0, premium——没有"features"这个参数。因为：
     #5 个市场特征是从 prices + returns + K + fee_bps + t 现算出来的，不需要提前算好传进来。
     for t in range(30):
-        raw5 = market.features_at(returns, prices, t, K, fee_bps)      # numpy [B,5] ， ← 5 个特征在这里现算！[B,5] 每条路径的features
+        raw5 = (market.features_at_bscale(returns, prices, t, K, fee_bps) if is_bscale
+                else market.features_at(returns, prices, t, K, fee_bps))
         raw5_std = standardize_features(raw5, mean, std, std_idxs)
-        feat = torch.from_numpy(raw5_std).float()                       # [B,5], no grad
-        x6 = torch.cat([feat[:, :2], prev_holding.unsqueeze(1), feat[:, 2:]], dim=1)  # [B,6]  加 h_{t-1} → 6 输入
-        raw_delta = torch.from_numpy(raw5[:, 4]).float()                # raw BS delta ，这个detla 和 x6里面已经标准化后的Delta 不一样！！
+        feat = torch.from_numpy(raw5_std).float()
+        raw_delta = torch.from_numpy(raw5[:, 4]).float()
+        if is_bscale:
+            gap = prev_holding - raw_delta
+            x6 = torch.cat([feat[:, :2], gap.unsqueeze(1), feat[:, 2:]], dim=1)
+        else:
+            x6 = torch.cat([feat[:, :2], prev_holding.unsqueeze(1), feat[:, 2:]], dim=1)
         ret_window = returns_t[:, t:t + 20] if use_return_window else None
         x_input = policies.drop_hv(x6) if is_ablation else x6
 

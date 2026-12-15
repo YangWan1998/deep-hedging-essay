@@ -232,7 +232,7 @@ def make_model(model_type, **kwargs):
     m = None
     if model_type in ("A", "C"):
         m = DirectMLP(**kwargs)
-    elif model_type == "B":
+    elif model_type in ("B", "B_scale"):
         m = ResidualMLP(**kwargs)
     elif model_type == "D":
         m = ReturnWindowMLP(**kwargs)

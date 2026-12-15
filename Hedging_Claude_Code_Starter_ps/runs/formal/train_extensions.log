@@ -1,0 +1,11 @@
+[B_scale seed 100] start=0.011723 best=0.009557@ep18 early_stop@23 (64s)
+[B_scale seed 101] start=0.011723 best=0.009544@ep20 early_stop@25 (70s)
+[B_scale seed 102] start=0.011723 best=0.009523@ep26 early_stop@31 (105s)
+[B_scale seed 103] start=0.011723 best=0.009580@ep17 early_stop@22 (75s)
+[B_scale seed 104] start=0.011723 best=0.009557@ep11 early_stop@16 (54s)
+[B_mix seed 100] start=0.011723 best=0.011279@ep3 early_stop@8 (27s)
+[B_mix seed 101] start=0.011723 best=0.011162@ep1 early_stop@6 (20s)
+[B_mix seed 102] start=0.011723 best=0.011119@ep6 early_stop@11 (37s)
+[B_mix seed 103] start=0.011723 best=0.010783@ep1 early_stop@6 (20s)
+[B_mix seed 104] start=0.011723 best=0.011123@ep1 early_stop@6 (20s)
+saved runs/formal/extensions_train.csv

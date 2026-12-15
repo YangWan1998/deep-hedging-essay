@@ -1,0 +1,21 @@
+0.75 复现: 各比例 4 费率平均 CVaR = {lam: round(s, 6) for lam, s in mix_scores.items()}  argmin=0.75
+
+=== 30pct holdout (20000 paths) ===
+  [BSHV] done (2s)
+  [band] done (2s)
+  [ext] done (3s)
+  [mix] done (4s)
+  [B] 5 seeds done (9s)
+  [B_scale] 5 seeds done (14s)
+  [B_mix] 5 seeds done (18s)
+
+=== 20pct holdout (20000 paths) ===
+  [BSHV] done (19s)
+  [band] done (19s)
+  [ext] done (20s)
+  [mix] done (21s)
+  [B] 5 seeds done (26s)
+  [B_scale] 5 seeds done (31s)
+  [B_mix] 5 seeds done (36s)
+
+saved runs/formal/extensions_holdout.csv (36s)

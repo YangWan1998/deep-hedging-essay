@@ -167,6 +167,31 @@ def feature_statistics(prices, K, fees_bps):
     F = np.concatenate(blocks, axis=0)
     return F.mean(axis=0), F.std(axis=0)
 
+def features_at_bscale(returns, prices, t, K, fee_bps):
+    """Five policy-independent features for B_scale.
+
+    Identical to features_at except column 0 is the volatility-scaled
+    moneyness z_t = log(S_t/K) / (HV_t * sqrt(tau_t)), tau_t in years.
+    Column 0 therefore reads "how many expected-volatility units is the
+    price away from the strike".
+    """
+    raw5 = features_at(returns, prices, t, K, fee_bps)
+    tau = tau_years(t)
+    hv_safe = np.maximum(raw5[:, 2], 1e-12)      # numerical guard only
+    z = raw5[:, 0] / (hv_safe * np.sqrt(tau))
+    out = raw5.copy()
+    out[:, 0] = z
+    return out
+
+
+def feature_statistics_bscale(prices, K, fees_bps):
+    """Mean and std of the five B_scale features over the training set only."""
+    returns = log_returns(prices)
+    blocks = [features_at_bscale(returns, prices, t, K, fee)
+              for t in range(N_FUTURE) for fee in fees_bps]
+    F = np.concatenate(blocks, axis=0)
+    return F.mean(axis=0), F.std(axis=0)
+
 
 '''
 1. 提前用训练集算标准化参数，验证/测试沿用 ✅
