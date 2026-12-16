@@ -1,4 +1,14 @@
 """B8: RQ2 — frozen strategies on the 30% test set, four fee rates."""
+
+#也就是模型在波动率发生变化后的泛化能力测试。
+'''
+整个文件最重要的是三个知识点：
+- Frozen Rollout（冻结模型进行模拟对冲）
+- Performance Evaluation（计算对冲表现）
+- Paired Bootstrap（成对自助抽样，判断策略之间的差异是否具有统计显著性）
+
+'''
+
 import csv
 import json
 import time
