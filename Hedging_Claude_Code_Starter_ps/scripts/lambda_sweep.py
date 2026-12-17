@@ -1,14 +1,33 @@
-"""教授建议②的 λ 诊断：冻结 B，只缩放残差 h_t = clip(Δ + λ·u(o_t), 0, 1)。
+"""建议②的 λ 诊断：冻结 B，只缩放残差 h_t = clip(Δ + λ·u(o_t), 0, 1)。 加一个residual scaling factor
 
 不改权重、不重训。扫 λ 在 30% 测试集上算 0/5 bps 的 CVaR。
 """
+
+'''
+RQ2（B8）—— Model B 在波动率发生变化后的表现及原因分析，也是教授建议的 λ 诊断实验。
+先回忆一下你原来的 Model B。
+\[
+\boxed{h_t=\operatorname{clip}(\Delta_t+u_\theta(o_t),0,1)}
+\]
+
+假如神经网络在 20% 波动率环境下学习出来的调整量，到了 30% 波动率环境下调整过头了，那么减少神经网络的调整幅度，会不会反而表现得更好？
+
+因此引入一个新的参数 \(\lambda\)。
+\[
+\boxed{
+h_t=\operatorname{clip}
+\left(\Delta_t+\lambda u_\theta(o_t),0,1\right)
+}
+\]
+'''
+
 import csv, json, time
 import numpy as np
 import torch
 from hedging import market, accounting, risk, policies, train
 
 FEES = [0, 5]
-LAMBDAS = [0.0, 0.25, 0.5, 0.75, 1.0]
+LAMBDAS = [0.0, 0.25, 0.5, 0.75, 1.0] #控制神经网络调整量的使用比例。这种依次尝试多个参数取值
 SEED = 100  # 与之前 λ 诊断用的同一个冻结 B
 
 
@@ -26,7 +45,7 @@ def load_model(model_type, seed):
     return m
 
 
-def rollout_lambda(prices, returns, fee_bps, model, fs, K, lam):
+def rollout_lambda(prices, returns, fee_bps, model, fs, K, lam): #加了residual scale factor
     mean, std, std_idxs = fs["mean"], fs["std"], fs["standardized_idxs"]
     N = prices.shape[0]
     prev = np.zeros(N)

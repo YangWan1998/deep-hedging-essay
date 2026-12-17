@@ -5,6 +5,42 @@ all strategies and all 5 seeds use the SAME resampled indices.  CVaR is
 computed per strategy, then differences; learned-vs-learned differences are
 averaged over the 5 seeds.  Reports 95% percentile interval.
 """
+
+
+'''
+
+一、RQ2 和 RQ3 有什么区别？
+	RQ2	RQ3
+研究问题	波动率从 20% 变成 30%，哪个模型表现更好？	历史波动率估计误差如何影响模型表现？
+测试集	30% GBM	同一个 30% GBM
+测试路径	20,000 条	20,000 条
+手续费	0、1、5、10 bps	0、1、5、10 bps
+HV 分组	整体评价	分成 low、mid、high
+消融实验	—	B_noHV vs B
+更换历史数据	—	固定未来，替换过去 20 天
+
+
+举个例子。
+
+虽然我们生成测试集时设定的真实波动率都是 30%，但是每条路径根据过去 20 天估计出来的 HV 并不一样。
+Path ID	真实波动率	估计 HV₀
+1	30%	22%
+2	30%	29%
+3	30%	38%
+4	30%	31%
+5	30%	21%
+
+
+RQ2 把这些路径放在一起计算 CVaR。
+
+RQ3 想进一步知道：
+- 当 HV 被严重低估时，Model B 还表现好吗？
+- 当 HV 被严重高估时，哪个模型更加稳健？
+- 如果不给 Model B 显式的 HV 输入，会发生什么？
+- 如果未来股价完全一样，仅仅改变过去的历史数据，最终亏损会变化多少？
+
+'''
+
 import csv
 import numpy as np
 

@@ -156,6 +156,15 @@ def observable_features(prices, t, K, fee_bps):
     """Convenience wrapper that computes returns then features."""
     return features_at(log_returns(prices), prices, t, K, fee_bps)
 
+#为 B_scale 模型生成新的输入特征 \(z_t\)
+'''
+你会发现一个非常重要的现象。
+- 股价低于100时，股价每上涨1美元，只要仍低于100，Payoff 不变。
+- 股价高于100时，股价每上涨1美元，Payoff 增加1美元。
+这也就是为什么临近到期时，Call 的 Delta 会趋近于0或者1。
+那么，股价未来是否容易跨过执行价，就会直接影响我们今天应该持有多少股票进行对冲。
+'''
+
 
 def feature_statistics(prices, K, fees_bps):
     """Mean and std of the five policy-independent features over all paths,

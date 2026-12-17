@@ -19,9 +19,9 @@ import torch
 from hedging import market, accounting, risk, policies, train
 
 FEES = train.FEES_BPS          # [0, 1, 5, 10]
-SEEDS = [100, 101, 102, 103, 104]
-LEARNED = ["A", "B", "C", "D", "E"]
-N_BOOT = 2000
+SEEDS = [100, 101, 102, 103, 104] #五个 seed 对应五个已经训练好的模型，测试路径仍然是相同的那 20,000 条。
+LEARNED = ["A", "B", "C", "D", "E"] 
+N_BOOT = 2000 #表示每次进行统计比较时，重复 Bootstrap 抽样 2,000 次
 BOOT_SEED = 0
 
 
@@ -30,7 +30,7 @@ def load_test():
     return t["prices"], market.log_returns(t["prices"]), t["path_id"]
 
 
-def load_band_widths():
+def load_band_widths(): #抽取对应的手续费的最佳bands
     q = json.load(open("runs/tuning/qstar.json"))
     return {int(k): float(v) for k, v in q["band_width"].items()}
 
@@ -88,15 +88,37 @@ def ledger_from_holdings(prices, H, fee_bps, premium, K):
     return accounting.ledger_numpy(prices[:, 20:51], H, fee_bps / 10000.0, premium, K)
 
 
-def metrics(loss, pnl, cost, to_shares, to_notional):
+def metrics(loss, pnl, cost, to_shares, to_notional): #计算五个评价指标
     return {
         "cvar": float(risk.empirical_cvar(loss)),
         "mean_pnl": float(np.mean(pnl)),
         "mean_cost": float(np.mean(cost)),
-        "mean_turnover_shares": float(np.mean(to_shares)),
-        "mean_turnover_notional": float(np.mean(to_notional)),
+        "mean_turnover_shares": float(np.mean(to_shares)), #交易股数
+        "mean_turnover_notional": float(np.mean(to_notional)),# 交易金额
     }
 
+
+'''
+7.1 为什么需要 Bootstrap？
+假设我们运行完实验，得到以下结果。
+策略	CVaR
+Band	0.0300
+Model B	0.0280
+
+
+那么差值为：
+\[
+D=0.0280-0.0300=-0.0020
+\]
+看起来 Model B 更好。
+
+但是教授或审稿人可能会问：
+如果换另外 20,000 条测试路径，Model B 还会比 Band 更好吗？这次的差异会不会只是随机模拟产生的误差？
+
+这就是 Bootstrap 需要解决的问题。
+
+它通过对已有测试路径重复进行有放回抽样，估计统计量的抽样不确定性。
+'''
 
 def paired_bootstrap_cvar_diff(loss_s, loss_band, n_boot=N_BOOT, seed=BOOT_SEED, alpha=0.95):
     rng = np.random.default_rng(seed)

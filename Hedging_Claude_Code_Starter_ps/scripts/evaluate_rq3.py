@@ -19,7 +19,7 @@ K = 100.0
 PREMIUM = train.common_premium()
 N_BOOT = 2000
 BOOT_SEED = 0
-BIN_EDGES = [("low", None, 0.25), ("mid", 0.25, 0.35), ("high", 0.35, None)]
+BIN_EDGES = [("low", None, 0.25), ("mid", 0.25, 0.35), ("high", 0.35, None)] #RQ3 特有的重点是 BIN_EDGES， 后面实际分组使用的是 bin_of() 里面写死的阈值
 
 
 def load_test():
@@ -30,6 +30,11 @@ def load_test():
 def hv0(returns):
     return market.rolling_hv(returns, 0)
 
+'''
+这里只根据第 0 天的 HV 分组一次。
+即使某条路径第 10 天的 HV 从 22% 变成了 32%，它在整个 RQ3 分组评价中依然属于 low 组。
+想研究的是初始波动率估计的偏差，对后续整个 30 天对冲表现有什么影响
+'''
 
 def bin_of(h):
     if h < 0.25:
@@ -48,12 +53,15 @@ def load_model(model_type, seed):
     return m
 
 
-def learned_holdings(prices, returns, fee_bps, model, fs):
+def learned_holdings(prices, returns, fee_bps, model, fs): #这个函数负责让神经网络在测试集上模拟完整的 30 天对冲过程。
     mean, std, std_idxs = fs["mean"], fs["std"], fs["standardized_idxs"]
     N = prices.shape[0]
     prev = np.zeros(N)
     holdings = []
     is_ablation = getattr(model, "model_type", None) in ("B_noHV", "B_ablation")
+    '''
+    这里加入了对消融模型 B_noHV 的支持, B_noHV 模型的输入里面就不用给HV了
+    '''
     with torch.no_grad():
         for t in range(30):
             raw5 = market.features_at(returns, prices, t, K, fee_bps)
@@ -68,7 +76,7 @@ def learned_holdings(prices, returns, fee_bps, model, fs):
     return np.stack(holdings, axis=1)
 
 
-def bshv_holdings(returns, prices, fee_bps):
+def bshv_holdings(returns, prices, fee_bps): #计算传统 BS-HV 策略每天的持仓
     N = prices.shape[0]
     H = []
     for t in range(30):
@@ -84,8 +92,8 @@ def ledger(prices, H, fee_bps):
 def loss_of(prices, returns, fee_bps, model, fs):
     return ledger(prices, learned_holdings(prices, returns, fee_bps, model, fs), fee_bps)["loss"]
 
-
-def boot_cvar_diff(a_list, b_list, idx_pool, n_boot=N_BOOT, seed=BOOT_SEED):
+#这个函数用于计算两个模型之间的 CVaR 差值以及 95 置信区间
+def boot_cvar_diff(a_list, b_list, idx_pool, n_boot=N_BOOT, seed=BOOT_SEED): 
     """CVaR(a)-CVaR(b), per-seed diff then mean over seeds."""
     rng = np.random.default_rng(seed)
     m = len(idx_pool)
@@ -102,7 +110,7 @@ def boot_cvar_diff(a_list, b_list, idx_pool, n_boot=N_BOOT, seed=BOOT_SEED):
 def main():
     t0 = time.time()
     prices, returns, path_id = load_test()
-    rq2 = np.load("runs/formal/rq2_per_path.npz")
+    rq2 = np.load("runs/formal/rq2_per_path.npz") #RQ2 各个模型在每条测试路径上的亏损计算并保存下来了
     fs = train.load_feature_stats("data/simulated/gbm/feature_stats.npz")
 
     hv = hv0(returns)
@@ -113,10 +121,10 @@ def main():
     # ---- A. 初始 HV 分组 (rq3_bins.csv) ----
     rows = []
     classical = ["BSHV", "band"]
-    learned = ["A", "B", "C", "D", "E"]
+    learned = ["A", "B", "C", "D", "E"] #7个模型
     for strat in classical:
         for fee in FEES:
-            loss = rq2[f"{strat}_fee{fee}_loss"]
+            loss = rq2[f"{strat}_fee{fee}_loss"] #e.g 获取 Model B，seed 100，手续费 5 bps 的全部亏损
             for b in ["low", "mid", "high"]:
                 m = loss[bins == b]
                 if m.size == 0:
@@ -134,6 +142,8 @@ def main():
                     cvar = risk.empirical_cvar(m) if m.size else float("nan")
                     rows.append({"strategy": strat, "seed": seed, "fee_bps": fee,
                                  "bin": b, "n_paths": int(m.size), "cvar": cvar})
+                    
+    #算出["low", "mid", "high"] 三档自己的5+2个模型的 cvar
     with open("runs/formal/rq3_bins.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["strategy", "seed", "fee_bps", "bin", "n_paths", "cvar"])
         w.writeheader()
@@ -141,6 +151,7 @@ def main():
     print(f"A. rq3_bins.csv 完成 ({time.time()-t0:.0f}s)", flush=True)
 
     # ---- B. B-D / D-E 差值与 bootstrap (rq3_bd_de.csv) ----
+    #进一步比较 B、D、E 在不同 HV 估计情况下的表现差异，并判断这些差异是否具有统计上的支持
     scopes = [("overall", np.arange(len(path_id)))]
     for b in ["low", "mid", "high"]:
         scopes.append((b, np.where(bins == b)[0]))
@@ -161,6 +172,24 @@ def main():
         w.writeheader()
         w.writerows(bd_rows)
     print(f"B. rq3_bd_de.csv 完成 ({time.time()-t0:.0f}s)", flush=True)
+    '''
+    example output
+    Comparison	Fee	Scope	Mean Diff	95% CI
+    D-B	5	overall	0.003	[0.001, 0.005]
+    D-B	5	low	0.007	[0.004, 0.010]
+    D-B	5	mid	0.002	[0.001, 0.003]
+    D-B	5	high	0.001	[-0.001, 0.003]
+
+
+    怎么解释？
+    - overall：B 整体优于 D。
+    - low：B 的优势在低估波动率时尤其明显。
+    - mid：B 仍然具有优势。
+    - high：置信区间包含 0，暂时没有充分证据说明哪个更好。
+    
+    '''
+    
+    #这就比 RQ2 单纯告诉你整体哪个模型更好，进一步解释了模型的优势集中在哪些情况 
 
     # ---- C. B_noHV 消融 (rq3_ablation.csv) ----
     bn_loss = {}
@@ -188,11 +217,12 @@ def main():
     print(f"C. rq3_ablation.csv 完成 ({time.time()-t0:.0f}s)", flush=True)
 
     # ---- D. 固定未来换前史 (rq3_history_pairs.csv) ----
+    #固定未来，替换历史
     pre = np.load("data/simulated/gbm/paired_prehistory_30pct.npz")["prices"]
     new_prices = np.concatenate([pre, prices[:, 21:51]], axis=1)
     new_returns = market.log_returns(new_prices)
-    fee = 5
-    H = {}
+    fee = 5#这个实验只研究手续费为 5 bps 的情况
+    H = {} #计算历史敏感度 H
     # BS-HV
     l_orig = ledger(prices, bshv_holdings(returns, prices, fee), fee)["loss"]
     l_new = ledger(new_prices, bshv_holdings(new_returns, new_prices, fee), fee)["loss"]
@@ -207,6 +237,15 @@ def main():
             lo_ = ledger(prices, learned_holdings(prices, returns, fee, m, fs), fee)["loss"]
             ln_ = ledger(new_prices, learned_holdings(new_prices, new_returns, fee, m, fs), fee)["loss"]
             hval = float(np.mean(np.abs(lo_ - ln_)))
+            
+            '''
+            在未来股价完全相同的情况下，仅仅改变过去 20 天的历史数据，模型最终的亏损平均会变化多少。
+            H 的大小	含义
+            H = 0	更换历史后，最终亏损完全没有变化
+            H 较小	对历史数据变化不敏感
+            H 较大	对历史数据变化比较敏感
+            '''
+            
             hist_rows.append({"model": strat, "seed": seed, "H": hval})
             if strat == "A":
                 dA[seed] = np.abs(lo_ - ln_)
