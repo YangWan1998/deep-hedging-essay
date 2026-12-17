@@ -176,6 +176,9 @@ def feature_statistics(prices, K, fees_bps):
     F = np.concatenate(blocks, axis=0)
     return F.mean(axis=0), F.std(axis=0)
 
+
+#替换第一个特征 In(S/k)-> 改成离 执行价格有几个波动幅度
+#我们希望给神经网络一个能够同时考虑价格距离、波动率、剩余时间的特征
 def features_at_bscale(returns, prices, t, K, fee_bps):
     """Five policy-independent features for B_scale.
 

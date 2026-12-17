@@ -81,7 +81,7 @@ def rollout(prices, returns, fee_bps, model, feature_stats, K=100.0, S0=100.0, p
     #rollout 的签名里确实只有 prices, returns, fee_bps, model, feature_stats, K, S0, premium——没有"features"这个参数。因为：
     #5 个市场特征是从 prices + returns + K + fee_bps + t 现算出来的，不需要提前算好传进来。
     for t in range(30):
-        raw5 = (market.features_at_bscale(returns, prices, t, K, fee_bps) if is_bscale
+        raw5 = (market.features_at_bscale(returns, prices, t, K, fee_bps) if is_bscale #加了个b_scale的补丁
                 else market.features_at(returns, prices, t, K, fee_bps))
         raw5_std = standardize_features(raw5, mean, std, std_idxs)
         feat = torch.from_numpy(raw5_std).float()
