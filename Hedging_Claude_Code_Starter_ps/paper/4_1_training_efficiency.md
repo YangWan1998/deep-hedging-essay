@@ -13,3 +13,5 @@ Table 2 reports the resources required to reach the common threshold. Model B st
 | C (BS-initialized) | 0.053817 | epoch 6 (4 seeds), epoch 7 (1 seed) | 310,000 | 12.06 s |
 
 Figure 1 plots the validation CVaR of A, B and C against cumulative training path evaluations, showing B's lower starting risk, A's rapid first-epoch improvement, and the epoch-level resolution of the first-reaching check.
+
+![Figure 1. Validation CVaR (four-fee mean) against cumulative training path evaluations for A, B and C, with the common threshold q* = 0.011557 (dashed line); bold lines are seed means and thin lines the five individual seeds.](figures/figure1.png)
